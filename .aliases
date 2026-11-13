@@ -1,0 +1,82 @@
+#!/usr/bin/env zsh
+# Maxwell Ludden's Aliases 2026-05-19
+
+# Eza
+alias l='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons'
+alias ll='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons'
+alias lt='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons -T'
+alias llt='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=2'
+alias lllt='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=3'
+
+# ZDOTDIR
+alias zshconfig="code $ZDOTDIR/.zshrc"
+alias aliasconfig="code $ZDOTDIR/.aliases"
+alias configconfig="code ${CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}}"
+alias github_token='gh auth token'   # prints the token gh is logged in with
+
+# Convinience
+alias c='clear'
+alias '...'='../..'
+alias '....'='../../..'
+alias lscolors=ansicube
+alias ls-colors=ansicube
+alias colors=ansicube
+# Powerline round caps as variables (use as $P10K_RIGHT_ROUNDED), written as byte escapes so they can't be lost in copy/paste:
+# RIGHT = U+E0B6 (curve on the left, starts the right prompt), LEFT = U+E0B4 (curve on the right, ends the left prompt)
+typeset -g P10K_RIGHT_ROUNDED=$'\xee\x82\xb6'   # U+E0B6 as raw UTF-8 bytes (works in any locale)
+typeset -g P10K_LEFT_ROUNDED=$'\xee\x82\xb4'    # U+E0B4
+alias rpwd='echo "$PWD" | gradient panel -t PWD --title-style "bold #ffffff" --title-align left --rainbow -'
+# Only when $FUNCTIONS points at a folder that has the script.
+[[ -r ${FUNCTIONS:-}/rich-gradient-stats.sh ]] &&
+  alias rich-gradient-stats='bash -c "source \"$FUNCTIONS/rich-gradient-stats.sh\"; rich_gradient_stats"'
+alias brew-upgrade='brew update && brew upgrade && brew cleanup && brew doctor'
+
+# macOS only (these paths and `open -a` don't exist on Ubuntu/WSL2)
+if [[ $OSTYPE == darwin* ]]; then
+  alias icloud_dir='/Users/maxludden/Library/Mobile Documents/com~apple~CloudDocs/'
+  alias typora="open -a Typora"
+  alias alerter="/opt/homebrew/bin/alerter"
+fi
+
+# Typora
+# Themes folder: $THEMES if set, else the first standard location that exists
+# (macOS, Linux, then the Windows side of WSL). No alias if none is found.
+for _themes in ${THEMES:-} "$HOME/Library/Application Support/abnerworks.Typora/themes" \
+               "$HOME/.config/Typora/themes" /mnt/c/Users/*/AppData/Roaming/Typora/themes(N); do
+  if [[ -d $_themes ]]; then export THEMES=$_themes; alias themes='cd "$THEMES"'; break; fi
+done
+unset _themes
+
+# emojis
+alias rich-emoji='uvx --from rich -- python3 -m rich.emoji'
+alias rich-emojis='uvx --from rich -- python3 -m rich.emoji'
+
+# python
+alias python='python3'
+
+# uv
+alias upip='uv pip'
+alias uva='source .venv/bin/activate'
+alias uvscript='uv run --script'
+
+# .venv
+alias d='deactivate'
+
+# CSpell
+alias cspellconfig="code $HOME/.config/.cspell/maxDictionary.txt"
+
+# atuin
+alias history='atuin history'
+alias h='history'
+
+# mail
+alias mail='neomutt'
+
+# Tailscale
+alias ts='tailscale'
+alias tsup='tailscale up'
+alias tsdown='tailscale down'
+alias tss='tailscale status'
+alias tsip='tailscale ip'
+alias tsnet='tailscale netcheck'
+alias tshelp='tailscale help'
