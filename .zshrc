@@ -67,3 +67,5 @@ if (( _zdot_v )); then
 fi
 unset _zdot_v _zdot_t0 _zdot_t _zdot_f _zdot_n _zdot_skip _zdot_rc _zdot_ms _zdot_fail _zdot_out
 unset ZDOT_VERBOSE   # one-shot: don't leak into child shells
+source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
