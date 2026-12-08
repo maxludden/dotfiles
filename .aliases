@@ -21,14 +21,16 @@ alias '....'='../../..'
 alias lscolors=ansicube
 alias ls-colors=ansicube
 alias colors=ansicube
+alias rpwd='echo "$PWD" | gradient panel -t PWD --title-style "bold #ffffff" --title-align left --rainbow -'
+
 # Powerline round caps as variables (use as $P10K_RIGHT_ROUNDED), written as byte escapes so they can't be lost in copy/paste:
 # RIGHT = U+E0B6 (curve on the left, starts the right prompt), LEFT = U+E0B4 (curve on the right, ends the left prompt)
 typeset -g P10K_RIGHT_ROUNDED=$'\xee\x82\xb6'   # U+E0B6 as raw UTF-8 bytes (works in any locale)
 typeset -g P10K_LEFT_ROUNDED=$'\xee\x82\xb4'    # U+E0B4
-alias rpwd='echo "$PWD" | gradient panel -t PWD --title-style "bold #ffffff" --title-align left --rainbow -'
+
 # Only when $FUNCTIONS points at a folder that has the script.
-[[ -r ${FUNCTIONS:-}/rich-gradient-stats.sh ]] &&
-  alias rich-gradient-stats='bash -c "source \"$FUNCTIONS/rich-gradient-stats.sh\"; rich_gradient_stats"'
+# [[ -r ${FUNCTIONS:-}/rich-gradient-stats.sh ]] &&
+#   alias rich-gradient-stats='bash -c "source \"$FUNCTIONS/rich-gradient-stats.sh\"; rich_gradient_stats"'
 alias brew-upgrade='brew update && brew upgrade && brew cleanup && brew doctor'
 
 # macOS only (these paths and `open -a` don't exist on Ubuntu/WSL2)
@@ -80,3 +82,4 @@ alias tss='tailscale status'
 alias tsip='tailscale ip'
 alias tsnet='tailscale netcheck'
 alias tshelp='tailscale help'
+alias tsweb='tailscale web'
