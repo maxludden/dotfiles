@@ -8,10 +8,14 @@ alias ll='eza -lAHhmU --group-directories-first --color-scale-mode gradient --ic
 alias lt='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons -T'
 alias lt2='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=2'
 alias lt3='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=3'
+alias llt=lt2 lllt=lt3   # older names, kept for muscle memory
 
 # ZDOTDIR
 alias zshconfig="code $ZDOTDIR/.zshrc"
 alias aliasconfig="code $ZDOTDIR/.aliases"
+alias configconfig="code ${CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}}"
+alias cspellconfig="code $HOME/.config/.cspell/maxDictionary.txt"
+alias github_token='gh auth token'   # prints the token gh is logged in with
 
 # Convenience
 alias c='clear'
@@ -27,6 +31,23 @@ typeset -g P10K_RIGHT_ROUNDED=$'\xee\x82\xb6' P10K_LEFT_ROUNDED=$'\xee\x82\xb4' 
 alias rpwd='echo "$PWD" | gradient panel -t PWD --title-style "bold #ffffff" --title-align left --rainbow -'
 alias brew-upgrade='brew update && brew upgrade -y && brew cleanup && brew doctor'
 
+# macOS only (these paths and `open -a` don't exist on Ubuntu/WSL2)
+if [[ $OSTYPE == darwin* ]]; then
+  # iCloud Drive as a named directory (cd ~icloud); icloud_dir is the old shortcut.
+  hash -d icloud="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+  alias icloud_dir='cd ~icloud'
+  alias typora='open -a Typora'
+fi
+
+# Typora themes folder: $THEMES if set, else the first standard location that exists
+# (macOS, Linux, then the Windows side of WSL). No alias if none is found.
+# (N) drops the WSL glob when it matches nothing.
+for _themes in ${THEMES:-} "$HOME/Library/Application Support/abnerworks.Typora/themes" \
+               "$HOME/.config/Typora/themes" /mnt/c/Users/*/AppData/Roaming/Typora/themes(N); do
+  if [[ -d $_themes ]]; then export THEMES=$_themes; alias themes='cd "$THEMES"'; break; fi
+done
+unset _themes
+
 # emojis
 alias rich-emoji='uvx --from rich -- python3 -m rich.emoji'
 alias rich-emojis='uvx --from rich -- python3 -m rich.emoji'
@@ -37,6 +58,7 @@ alias python='python3'
 # uv
 alias upip='uv pip'
 alias uva='source .venv/bin/activate'
+alias uvscript='uv run --script'
 
 # .venv
 alias d='deactivate'
@@ -57,6 +79,10 @@ alias tss='tailscale status'
 alias tsip='tailscale ip'
 alias tsnet='tailscale netcheck'
 alias tshelp='tailscale help'
+alias tsweb='tailscale web'
+
+# mail: neomutt, only where it's installed (otherwise keep the system `mail`)
+if (( $+commands[neomutt] )); then alias mail='neomutt'; fi
 
 alias stop-ghost='launchctl kill TERM gui/$(id -u)/dev.storyteller.ghost-story'
 alias start-ghost='launchctl kickstart gui/$(id -u)/dev.storyteller.ghost-story'
