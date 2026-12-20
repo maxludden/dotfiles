@@ -7,3 +7,7 @@
 # local backups and tool state (not config)
 .backup-*/
 .claude/
+
+# Dotfiles
+op-secrets.zsh
+.iterm2

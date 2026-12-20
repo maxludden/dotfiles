@@ -2,9 +2,10 @@
 # whose variables some entries use. 15-aliases-fallback.zsh then replaces the eza, bat,
 # atuin and code aliases on machines that lack those tools.
 
-# Eza
+# Eza ls Aliases
 alias l='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons'
 alias ll='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons'
+# Eza Tree Aliases
 alias lt='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons -T'
 alias lt2='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=2'
 alias lt3='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=3'
