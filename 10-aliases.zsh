@@ -1,3 +1,5 @@
-# Loads $ZDOTDIR/.aliases
+# Defines the `dev` alias, exports $ALIASES (the path of .aliases) and sources .aliases.
 alias dev="cd ~/dev"
-[[ -r "${ZDOTDIR:-$HOME/.config/.zsh}/.aliases" ]] && source "${ZDOTDIR:-$HOME/.config/.zsh}/.aliases"
+export ALIASES="${ZDOTDIR:-$HOME/.config/.zsh}/.aliases"
+# `if` (not `&&`) so a missing .aliases leaves exit status 0 and the loader doesn't report a failure.
+if [[ -r $ALIASES ]]; then source "$ALIASES"; fi

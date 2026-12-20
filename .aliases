@@ -1,48 +1,47 @@
-#!/usr/bin/env zsh
-# Maxwell Ludden's Aliases 2026-05-19
+# Interactive aliases and named directories. Sourced by 10-aliases.zsh, after 02-env.zsh,
+# whose variables some entries use. 15-aliases-fallback.zsh then replaces the eza, bat,
+# atuin and code aliases on machines that lack those tools.
 
 # Eza
 alias l='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons'
 alias ll='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons'
 alias lt='eza -AHhmU --group-directories-first --color-scale-mode gradient --icons -T'
-alias llt='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=2'
-alias lllt='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=3'
+alias lt2='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=2'
+alias lt3='eza -lAHhmU --group-directories-first --color-scale-mode gradient --icons -T --level=3'
+alias llt=lt2 lllt=lt3   # older names, kept for muscle memory
 
 # ZDOTDIR
 alias zshconfig="code $ZDOTDIR/.zshrc"
 alias aliasconfig="code $ZDOTDIR/.aliases"
 alias configconfig="code ${CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}}"
+alias cspellconfig="code $HOME/.config/.cspell/maxDictionary.txt"
 alias github_token='gh auth token'   # prints the token gh is logged in with
 
-# Convinience
+# Convenience
 alias c='clear'
+# '...' and '....' go up two and three folders (AUTO_CD turns a bare path into a cd).
 alias '...'='../..'
 alias '....'='../../..'
 alias lscolors=ansicube
 alias ls-colors=ansicube
 alias colors=ansicube
+# Rounded powerline glyphs, as variables (an alias would try to run the glyph as a command)
+# (UTF-8 bytes, not \u escapes: \u fails outside a UTF-8 locale and would stop this file loading)
+typeset -g P10K_RIGHT_ROUNDED=$'\xee\x82\xb6' P10K_LEFT_ROUNDED=$'\xee\x82\xb4'   # U+E0B6, U+E0B4
 alias rpwd='echo "$PWD" | gradient panel -t PWD --title-style "bold #ffffff" --title-align left --rainbow -'
-
-# Powerline round caps as variables (use as $P10K_RIGHT_ROUNDED), written as byte escapes so they can't be lost in copy/paste:
-# RIGHT = U+E0B6 (curve on the left, starts the right prompt), LEFT = U+E0B4 (curve on the right, ends the left prompt)
-typeset -g P10K_RIGHT_ROUNDED=$'\xee\x82\xb6'   # U+E0B6 as raw UTF-8 bytes (works in any locale)
-typeset -g P10K_LEFT_ROUNDED=$'\xee\x82\xb4'    # U+E0B4
-
-# Only when $FUNCTIONS points at a folder that has the script.
-# [[ -r ${FUNCTIONS:-}/rich-gradient-stats.sh ]] &&
-#   alias rich-gradient-stats='bash -c "source \"$FUNCTIONS/rich-gradient-stats.sh\"; rich_gradient_stats"'
-alias brew-upgrade='brew update && brew upgrade && brew cleanup && brew doctor'
+alias brew-upgrade='brew update && brew upgrade -y && brew cleanup && brew doctor'
 
 # macOS only (these paths and `open -a` don't exist on Ubuntu/WSL2)
 if [[ $OSTYPE == darwin* ]]; then
-  alias icloud_dir='/Users/maxludden/Library/Mobile Documents/com~apple~CloudDocs/'
-  alias typora="open -a Typora"
-  alias alerter="/opt/homebrew/bin/alerter"
+  # iCloud Drive as a named directory (cd ~icloud); icloud_dir is the old shortcut.
+  hash -d icloud="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+  alias icloud_dir='cd ~icloud'
+  alias typora='open -a Typora'
 fi
 
-# Typora
-# Themes folder: $THEMES if set, else the first standard location that exists
+# Typora themes folder: $THEMES if set, else the first standard location that exists
 # (macOS, Linux, then the Windows side of WSL). No alias if none is found.
+# (N) drops the WSL glob when it matches nothing.
 for _themes in ${THEMES:-} "$HOME/Library/Application Support/abnerworks.Typora/themes" \
                "$HOME/.config/Typora/themes" /mnt/c/Users/*/AppData/Roaming/Typora/themes(N); do
   if [[ -d $_themes ]]; then export THEMES=$_themes; alias themes='cd "$THEMES"'; break; fi
@@ -64,15 +63,13 @@ alias uvscript='uv run --script'
 # .venv
 alias d='deactivate'
 
-# CSpell
-alias cspellconfig="code $HOME/.config/.cspell/maxDictionary.txt"
-
 # atuin
 alias history='atuin history'
 alias h='history'
 
-# mail
-alias mail='neomutt'
+# bat
+alias cat='bat'
+
 
 # Tailscale
 alias ts='tailscale'
@@ -83,3 +80,14 @@ alias tsip='tailscale ip'
 alias tsnet='tailscale netcheck'
 alias tshelp='tailscale help'
 alias tsweb='tailscale web'
+
+# mail: neomutt, only where it's installed (otherwise keep the system `mail`)
+if (( $+commands[neomutt] )); then alias mail='neomutt'; fi
+
+alias stop-ghost='launchctl kill TERM gui/$(id -u)/dev.storyteller.ghost-story'
+alias start-ghost='launchctl kickstart gui/$(id -u)/dev.storyteller.ghost-story'
+
+# Authors: named directories (cd ~books, cd ~stalign). $BOOKS and $ST_BUILD_DIR come from 02-env.zsh.
+# BOOKS and STALIGN still work as shortcuts that cd there.
+if [[ -n $BOOKS ]]; then hash -d books="$BOOKS"; alias BOOKS='cd ~books'; fi
+if [[ -n $ST_BUILD_DIR ]]; then hash -d stalign="$ST_BUILD_DIR"; alias STALIGN='cd ~stalign'; fi

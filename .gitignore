@@ -4,3 +4,6 @@
 .zsh_history
 .zsh_sessions/
 .DS_Store
+# local backups and tool state (not config)
+.backup-*/
+.claude/
