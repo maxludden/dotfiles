@@ -30,11 +30,12 @@ _zdot_fail=0
 # instead of one per line, so its start-up cost doesn't skew the timings.
 _zdot_out=("[bold cyan]zdot[/] loading [underline]${ZDOTDIR:-$HOME/.config/.zsh}[/]")
 
-# The 1Password shell plugins (which wrap `claude` and `brew` in `op plugin run`) are
-# not loaded on this machine. To turn them on, append "$HOME/.config/op/plugins.sh"
-# to the list below, as the ThinkPad config does.
 # (N): no error if nothing matches. Dotfiles and subfolders are never matched.
-for _zdot_f in "${ZDOTDIR:-$HOME/.config/.zsh}"/*.zsh(N); do
+_zdot_files=("${ZDOTDIR:-$HOME/.config/.zsh}"/*.zsh(N))
+# The 1Password shell plugins (which wrap `claude` and `brew` in `op plugin run`) load
+# on Linux/WSL (the ThinkPad) but not on macOS. Missing file: reported as skipped.
+if [[ $OSTYPE != darwin* ]]; then _zdot_files+=("$HOME/.config/op/plugins.sh"); fi
+for _zdot_f in $_zdot_files; do
   # :t keeps only the file name.
   _zdot_n=${_zdot_f:t}
   _zdot_skip=
@@ -74,13 +75,25 @@ if (( _zdot_v )); then
   # (F) joins the report lines with newlines.
   _zdot_print "${(F)_zdot_out}"
 fi
-unset _zdot_v _zdot_t0 _zdot_t _zdot_f _zdot_n _zdot_skip _zdot_rc _zdot_ms _zdot_fail _zdot_out
+unset _zdot_v _zdot_t0 _zdot_t _zdot_files _zdot_f _zdot_n _zdot_skip _zdot_rc _zdot_ms _zdot_fail _zdot_out
 unset ZDOT_VERBOSE   # one-shot: don't leak into child shells
 
-# pnpm (appended by `pnpm setup`). Outside the loop, so `zdot -v` doesn't time it.
-export PNPM_HOME='/Users/maxludden/Library/pnpm'
-case ":$PATH:" in
-  ":$PNPM_HOME/bin:"*) ;;
-  *) export PATH="$PNPM_HOME/bin:$PATH" ;;
-esac
+# pnpm (appended by `pnpm setup` on the Mac). Outside the loop, so `zdot -v` doesn't time it.
+# macOS only, and only when pnpm's folder exists (Linux pnpm uses ~/.local/share/pnpm).
+if [[ $OSTYPE == darwin* && -d $HOME/Library/pnpm ]]; then
+  export PNPM_HOME="$HOME/Library/pnpm"
+  case ":$PATH:" in
+    ":$PNPM_HOME/bin:"*) ;;
+    *) export PATH="$PNPM_HOME/bin:$PATH" ;;
+  esac
+fi
 # pnpm end
+
+# Fish-style suggestions and syntax highlighting from the distro packages
+# (apt install zsh-autosuggestions zsh-syntax-highlighting). These /usr/share paths
+# exist only on Linux/WSL, so the Mac skips them. Syntax highlighting must load last.
+for _zplug in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+              /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do
+  if [[ -r $_zplug ]]; then source "$_zplug"; fi
+done
+unset _zplug
