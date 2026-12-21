@@ -1,0 +1,19 @@
+# Paths chezmoi must NOT write to the home directory (target paths, not source names).
+# This file is a template: OS checks below keep each machine's files to that machine.
+
+# Repo-only files
+README.md
+LICENSE
+docs/
+.github/
+
+{{- if ne .chezmoi.os "darwin" }}
+# macOS only
+.config/.zsh/.iterm2_shell_integration.zsh
+{{- end }}
+
+{{- if eq .chezmoi.os "windows" }}
+# Windows has no zsh: skip the whole Unix shell setup
+.zshenv
+.config/.zsh/
+{{- end }}
