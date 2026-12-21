@@ -13,6 +13,7 @@ packages:
       - gum             # the colored UI in these scripts
       - nvm             # Node versions (32-node.zsh)
       - powerlevel10k   # prompt theme (40-p10k.zsh)
+      - shellcheck      # lints the install scripts (pre-push tests)
       - vivid           # LS_COLORS (02-env.zsh)
     darwin:
       - curl
