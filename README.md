@@ -19,8 +19,8 @@ lives on here under `dot_config/dot_zsh/`).
 - **Secrets** stay in 1Password and are read on demand with `op`; none are stored in this repo.
 - **Machine differences** (macOS, WSL2, Windows) are handled by templates and `.chezmoiignore`.
 
-> **Status:** migration in progress. Phases 0–3 and 6 (repo layout, chezmoi config, bootstrap,
-> packages, app configs, weekly sync) are done. Secrets, Windows and CI follow in later phases.
+> **Status:** migration in progress. Phases 0–4 and 6 (repo layout, chezmoi config, bootstrap,
+> packages, app configs, secrets, weekly sync) are done. Windows and CI follow in later phases.
 
 ## Installation
 
@@ -53,6 +53,7 @@ On a new machine:
 | Save a file you changed in place | `chezmoi re-add ~/.config/.zsh/p10k.zsh` |
 | Push your committed changes | `chezmoi git push` |
 | Re-answer the setup questions | `chezmoi init --prompt` |
+| Load secrets from 1Password | `secrets load` (see [Secrets](#secrets)) |
 
 Changes made with `chezmoi edit`, `add` or `re-add` are committed automatically; pushing is manual
 so nothing reaches GitHub unreviewed.
@@ -67,6 +68,7 @@ dot_config/dot_zsh/    -> ~/.config/.zsh  (zsh snippets, aliases, p10k config)
 dot_config/git/        -> ~/.config/git   (SSH commit signing via 1Password)
 dot_config/{atuin,zed,markdownlint,.prettier,.cspell}/   tool configs
 .chezmoidata/packages.yaml   brew, apt and uv tool lists
+.chezmoidata/secrets.yaml    1Password references for `secrets` (never values)
 .chezmoiscripts/       install scripts chezmoi runs (packages, folders, uv tools, login shell)
 .chezmoitemplates/ui.sh      shared gum/ANSI output for those scripts
 dot_local/bin/dotsync  -> ~/.local/bin/dotsync  (the weekly sync)
@@ -91,6 +93,25 @@ It is careful by design:
 
 At most once a week, the first prompt of a shell tells you about anything stuck for more than
 7 days (on macOS you also get a notification). Run `dotsync` for the full report.
+
+### Secrets
+
+No secret is stored in this repo or written to disk. `.chezmoidata/secrets.yaml` maps
+environment variable names to 1Password references (`op://vault/item/field`), and the
+`secrets` command reads them only when you ask:
+
+| Command | What it does |
+| --- | --- |
+| `secrets` | List each secret and whether this shell has it loaded |
+| `secrets load [NAME...]` | Export them into this shell (all when no name is given) |
+| `secrets run NAME... -- CMD` | Run one command with them set; they vanish afterwards |
+| `secrets unload [NAME...]` | Remove them from this shell |
+
+To add one, copy its reference in 1Password (field menu → **Copy Secret Reference**), add a
+line to `secrets.yaml`, and run `chezmoi apply`. `uv publish` fetches the PyPI token the same
+way by itself. On macOS, `op` first tries the service-account token kept in the login Keychain
+(no prompt) and falls back to the 1Password app (Touch ID) for vaults the service account can't
+see, such as Personal. This replaces the old `op-secrets.zsh` and `~/.config/op/secrets.env`.
 
 ### Adding a package
 
