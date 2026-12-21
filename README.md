@@ -19,8 +19,8 @@ lives on here under `dot_config/dot_zsh/`).
 - **Secrets** stay in 1Password and are read on demand with `op`; none are stored in this repo.
 - **Machine differences** (macOS, WSL2, Windows) are handled by templates and `.chezmoiignore`.
 
-> **Status:** migration in progress. Phases 0–1 (repo layout, chezmoi config, bootstrap) are
-> done. Package installs, the weekly sync and the gum UI for run scripts follow in later phases.
+> **Status:** migration in progress. Phases 0–2 (repo layout, chezmoi config, bootstrap,
+> packages) are done. The weekly sync, Windows and CI follow in later phases.
 
 ## Installation
 
@@ -63,7 +63,16 @@ so nothing reaches GitHub unreviewed.
 .chezmoiignore         what each OS skips
 dot_zshenv             -> ~/.zshenv  (sets ZDOTDIR)
 dot_config/dot_zsh/    -> ~/.config/.zsh  (zsh snippets, aliases, p10k config)
+dot_config/git/        -> ~/.config/git   (SSH commit signing via 1Password)
+.chezmoidata/packages.yaml   brew, apt and uv tool lists
+.chezmoiscripts/       install scripts chezmoi runs (packages, folders, uv tools, login shell)
+.chezmoitemplates/ui.sh      shared gum/ANSI output for those scripts
 ```
+
+### Adding a package
+
+Add it to `.chezmoidata/packages.yaml` and run `chezmoi apply`. The install script re-runs
+only when that file changes, and `brew bundle` installs just what is missing.
 
 <div align="center">
   <a href="https://github.com/maxludden/maxludden" style="text-decoration:none; color:inherit;">
