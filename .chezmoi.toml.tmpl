@@ -20,6 +20,11 @@
 {{- if eq .chezmoi.os "linux" -}}
 {{-   $aptUpgrade = promptBoolOnce . "aptUpgrade" "Run apt upgrade during setup (slow)" true -}}
 {{- end -}}
+{{- /* WSL: your Windows user name, to find 1Password's op-ssh-sign-wsl.exe under C:\Users */ -}}
+{{- $windowsUser := "" -}}
+{{- if $isWSL -}}
+{{-   $windowsUser = promptStringOnce . "windowsUser" "Your Windows user name (folder under C:\\Users)" -}}
+{{- end -}}
 {{- $changeShell := true -}}
 {{- if ne .chezmoi.os "windows" -}}
 {{-   $changeShell = promptBoolOnce . "changeShell" "Make zsh your login shell" true -}}
@@ -32,6 +37,9 @@
     isWSL = {{ $isWSL }}
     aptUpgrade = {{ $aptUpgrade }}
     changeShell = {{ $changeShell }}
+    windowsUser = {{ $windowsUser | quote }}
+    # 1Password item holding the SSH key used for commit signing and as the dotfiles deploy key.
+    signingKeyRef = "op://Personal/doitw3voih7qcegkaxvuw4n5n4/public key"
 
 # Secrets come from 1Password. "account" mode uses the 1Password app's CLI
 # integration (Touch ID on macOS). On WSL, the Windows op.exe talks to the
