@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# pre-push: run the dotfiles tests before anything reaches GitHub (they replace CI, which
+# GitHub won't run on this private repo for free). Turned on by
+# run_once_after_60-git-hooks: git config core.hooksPath .github/hooks
+#
+# The tests use committed changes only, which is exactly what a push sends.
+# Skip once with:  git push --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# Git sets GIT_DIR and friends for hooks; the tests make clones of their own.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
+for tool in chezmoi shellcheck zsh; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "pre-push: $tool is missing, so the tests can't run (brew install $tool)." >&2
+    echo "pre-push: push anyway with: git push --no-verify" >&2
+    exit 1
+  fi
+done
+
+log="$(mktemp -t dotfiles-tests.XXXXXX)"
+start=$SECONDS
+for t in apply dotsync; do
+  printf '\033[1mpre-push\033[0m  testing %s … ' "$t"
+  if bash ".github/tests/$t.sh" </dev/null >>"$log" 2>&1; then
+    printf '\033[32mok\033[0m (%ss)\n' $((SECONDS - start))
+  else
+    printf '\033[31mfailed\033[0m\n\n'
+    grep -E '✗|passed, ' "$log" | sed 's/^/  /'
+    printf '\nFull log: %s\nPush stopped. Fix it, or push anyway with: git push --no-verify\n' "$log"
+    exit 1
+  fi
+done
+rm -f "$log"

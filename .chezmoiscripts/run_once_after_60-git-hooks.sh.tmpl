@@ -1,0 +1,10 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# Run the repo's tests before every push from this machine (.github/hooks/pre-push).
+set -euo pipefail
+{{ template "ui.sh" . }}
+
+ui_header "Dotfiles tests"
+ui_run "Run the tests before each git push" git -C {{ .chezmoi.sourceDir | quote }} config core.hooksPath .github/hooks
+ui_note "Skip once with: git push --no-verify"
+{{- end }}
