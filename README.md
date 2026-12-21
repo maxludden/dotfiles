@@ -41,6 +41,23 @@ On a new machine:
    chezmoi asks a few questions once (name, git email, personal or work machine, a couple of setup
    options) and remembers the answers in `~/.config/chezmoi/chezmoi.toml`.
 
+### Moving an existing machine over
+
+On a machine that already runs the old `setup.sh` / zsh-config setup, look before applying:
+
+1. Retire the old repo inside the config folder, so nothing pulls it any more:
+   `mv ~/.config/.zsh/.git ~/.config/.zsh-config.git.bak`
+2. Check for a `~/.gitconfig`: its settings override `~/.config/git/config` (signing, editor,
+   name). Run `git config --global --list --show-origin`, move anything you want to keep into
+   this repo's `dot_config/git/config.tmpl`, then rename `~/.gitconfig`.
+3. `chezmoi init git@github.com:maxludden/dotfiles.git` and answer the questions.
+4. `chezmoi diff`. On maxbook (checked 2026-12-21) expect only: new `34-secrets.zsh`,
+   `95-dotsync.zsh`, `~/.config/git/config` and `allowed_signers`, `~/.local/bin/dotsync` and the
+   launchd job; a changed `35-1password.zsh`; and `95-zsync.zsh` removed (listed in
+   `.chezmoiremove`). Every other file already matches.
+5. `chezmoi apply`, which also runs the install scripts (brew bundle, uv tools, weekly schedule).
+6. `exec zsh`, then `dotsync` should report "in step".
+
 ## Usage
 
 | Task | Command |
@@ -63,6 +80,7 @@ so nothing reaches GitHub unreviewed.
 ```text
 .chezmoi.toml.tmpl     per-machine config: prompts, platform facts, 1Password mode
 .chezmoiignore         what each OS skips
+.chezmoiremove         old files chezmoi deletes (zsync)
 dot_zshenv             -> ~/.zshenv  (sets ZDOTDIR)
 dot_config/dot_zsh/    -> ~/.config/.zsh  (zsh snippets, aliases, p10k config)
 dot_config/git/        -> ~/.config/git   (SSH commit signing via 1Password)
