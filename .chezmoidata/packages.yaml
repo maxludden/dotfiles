@@ -1,0 +1,41 @@
+# Package lists for .chezmoiscripts/run_onchange_before_10-packages.sh.tmpl.
+# Edit here, then `chezmoi apply`: the install script re-runs only when this file changes.
+packages:
+  # Homebrew (macOS) and Linuxbrew (Ubuntu/WSL2)
+  brew:
+    common:
+      - atuin           # shell history (50-atuin.zsh)
+      - bat             # cat with syntax highlighting (aliases)
+      - chezmoi         # these dotfiles
+      - eza             # ls replacement (aliases)
+      - fzf             # fuzzy finder (45-fzf.zsh)
+      - gh              # GitHub CLI
+      - gum             # the colored UI in these scripts
+      - nvm             # Node versions (32-node.zsh)
+      - powerlevel10k   # prompt theme (40-p10k.zsh)
+      - vivid           # LS_COLORS (02-env.zsh)
+    darwin:
+      - curl
+      - git
+      - jq
+      - wget
+      - zsh
+    darwinCasks:
+      - 1password-cli               # op (35-1password.zsh, 30-python.zsh)
+      - font-meslo-lg-nerd-font     # Powerlevel10k icons
+  # apt (Ubuntu/WSL2). build-essential procps file git curl are Linuxbrew prerequisites.
+  apt:
+    - build-essential
+    - ca-certificates
+    - curl
+    - file
+    - git
+    - gpg
+    - jq
+    - procps
+    - unzip
+    - wget
+    - zsh
+  # Python CLI tools, installed with `uv tool install`
+  uvTools:
+    - rich-cli          # pretty output for zdot (_zdot_print)
