@@ -1,0 +1,12 @@
+# Weekly dotfiles sync (managed by chezmoi; enabled by run_onchange_after_50-dotsync-schedule).
+# Persistent=true runs a missed week as soon as the machine is next up.
+[Unit]
+Description=Weekly dotfiles sync (dotsync)
+
+[Timer]
+OnCalendar=Mon *-*-* 10:00:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

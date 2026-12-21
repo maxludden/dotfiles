@@ -14,7 +14,21 @@ docs/
 .config/.zsh/.iterm2/**
 {{- end }}
 
+{{- if ne .chezmoi.os "darwin" }}
+# launchd job: macOS only
+Library
+Library/**
+{{- end }}
+
+{{- if ne .chezmoi.os "linux" }}
+# systemd user timer: Linux/WSL only
+.config/systemd
+.config/systemd/**
+{{- end }}
+
 {{- if eq .chezmoi.os "windows" }}
+# no bash here: dotsync is for macOS/Linux
+.local/bin/dotsync
 # Windows has no zsh: skip the whole Unix shell setup
 .zshenv
 .config/.zsh/

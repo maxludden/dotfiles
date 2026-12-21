@@ -1,0 +1,31 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# Turn on the weekly dotsync: launchd on macOS, a systemd user timer on Linux/WSL.
+# Re-runs when the schedule files change:
+#   plist   {{ include "private_Library/LaunchAgents/com.maxludden.dotsync.plist.tmpl" | sha256sum }}
+#   timer   {{ include "dot_config/systemd/user/dotsync.timer" | sha256sum }}
+#   service {{ include "dot_config/systemd/user/dotsync.service" | sha256sum }}
+set -euo pipefail
+{{ template "ui.sh" . }}
+
+ui_header "Weekly sync"
+mkdir -p "$HOME/.local/state/dotsync"
+
+{{ if eq .chezmoi.os "darwin" -}}
+PLIST="$HOME/Library/LaunchAgents/com.maxludden.dotsync.plist"
+DOMAIN="gui/$(id -u)"
+# bootout fails when it isn't loaded yet; that's fine.
+launchctl bootout "$DOMAIN/com.maxludden.dotsync" >/dev/null 2>&1 || true
+ui_run "Load the weekly launchd job" launchctl bootstrap "$DOMAIN" "$PLIST"
+ui_ok "dotsync runs Mondays 10:00 (or at next wake)"
+{{- else -}}
+if command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+  ui_run "Reload systemd user units" systemctl --user daemon-reload
+  ui_run "Enable the weekly timer" systemctl --user enable --now dotsync.timer
+  ui_ok "dotsync runs Mondays ~10:00 (missed runs catch up at boot)"
+else
+  ui_skip "No systemd user session here{{ if .isWSL }} (add systemd=true under [boot] in /etc/wsl.conf){{ end }}"
+  ui_note "Your shell will catch up instead: it syncs in the background when the last sync is over 8 days old."
+fi
+{{- end }}
+{{- end }}
