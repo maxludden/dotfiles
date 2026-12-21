@@ -1,0 +1,5 @@
+# ~/.zshenv - the one zsh file that must live in $HOME.
+# zsh reads it first, for every shell, then looks for the rest of its config in $ZDOTDIR.
+#
+# Managed by chezmoi. Edit with `chezmoi edit ~/.zshenv`, not by hand.
+export ZDOTDIR="$HOME/.config/.zsh"
