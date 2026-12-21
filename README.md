@@ -64,6 +64,7 @@ so nothing reaches GitHub unreviewed.
 dot_zshenv             -> ~/.zshenv  (sets ZDOTDIR)
 dot_config/dot_zsh/    -> ~/.config/.zsh  (zsh snippets, aliases, p10k config)
 dot_config/git/        -> ~/.config/git   (SSH commit signing via 1Password)
+dot_config/{atuin,zed,markdownlint,.prettier,.cspell}/   tool configs
 .chezmoidata/packages.yaml   brew, apt and uv tool lists
 .chezmoiscripts/       install scripts chezmoi runs (packages, folders, uv tools, login shell)
 .chezmoitemplates/ui.sh      shared gum/ANSI output for those scripts
