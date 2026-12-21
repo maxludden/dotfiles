@@ -38,8 +38,10 @@
     aptUpgrade = {{ $aptUpgrade }}
     changeShell = {{ $changeShell }}
     windowsUser = {{ $windowsUser | quote }}
-    # 1Password item holding the SSH key used for commit signing and as the dotfiles deploy key.
-    signingKeyRef = "op://Personal/doitw3voih7qcegkaxvuw4n5n4/public key"
+    # Public half of the SSH key used for commit signing and as the dotfiles deploy key.
+    # The private key lives only in 1Password (op://Personal/doitw3voih7qcegkaxvuw4n5n4).
+    # Stored here as text so `chezmoi apply` (and the weekly sync) never needs to unlock 1Password.
+    signingKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII4VAxKJVWmkWIC0pfV5LjstVYaLbikdsjfW4ucvaC9B"
 
 # Secrets come from 1Password. "account" mode uses the 1Password app's CLI
 # integration (Touch ID on macOS). On WSL, the Windows op.exe talks to the
