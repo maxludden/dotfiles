@@ -1,0 +1,50 @@
+{{- /*
+  chezmoi runs this template once, on `chezmoi init`, to write this machine's
+  config (~/.config/chezmoi/chezmoi.toml). Each prompt*Once only asks when the
+  value isn't saved yet, so re-running `chezmoi init` keeps earlier answers.
+  Re-ask everything with: chezmoi init --prompt
+*/ -}}
+
+{{- $name  := promptStringOnce . "name"  "Your full name (for git)" "Max Ludden" -}}
+{{- $email := promptStringOnce . "email" "Your git email address" -}}
+{{- $role  := promptChoiceOnce . "role"  "Is this a personal or work machine" (list "personal" "work") "personal" -}}
+
+{{- /* Platform facts, worked out once here so every template can use them */ -}}
+{{- $isWSL := false -}}
+{{- if eq .chezmoi.os "linux" -}}
+{{-   $isWSL = .chezmoi.kernel.osrelease | lower | contains "microsoft" -}}
+{{- end -}}
+
+{{- /* Options that replace setup.sh's --skip-* flags */ -}}
+{{- $aptUpgrade := false -}}
+{{- if eq .chezmoi.os "linux" -}}
+{{-   $aptUpgrade = promptBoolOnce . "aptUpgrade" "Run apt upgrade during setup (slow)" true -}}
+{{- end -}}
+{{- $changeShell := true -}}
+{{- if ne .chezmoi.os "windows" -}}
+{{-   $changeShell = promptBoolOnce . "changeShell" "Make zsh your login shell" true -}}
+{{- end -}}
+
+[data]
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}
+    role = {{ $role | quote }}
+    isWSL = {{ $isWSL }}
+    aptUpgrade = {{ $aptUpgrade }}
+    changeShell = {{ $changeShell }}
+
+# Secrets come from 1Password. "account" mode uses the 1Password app's CLI
+# integration (Touch ID on macOS). On WSL, the Windows op.exe talks to the
+# Windows 1Password app. Never export OP_SERVICE_ACCOUNT_TOKEN globally:
+# account mode refuses to run while it is set.
+[onepassword]
+    mode = "account"
+{{- if $isWSL }}
+    command = "op.exe"
+{{- end }}
+
+# Commit every chezmoi add/edit/re-add automatically, but push by hand
+# (`chezmoi git push`) so nothing reaches GitHub unreviewed.
+[git]
+    autoCommit = true
+    autoPush = false
