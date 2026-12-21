@@ -1,5 +1,7 @@
-# Apply the dotfiles to a throwaway home on Ubuntu and macOS, lint what comes out,
-# and exercise the weekly sync (dotsync) against a local stand-in for GitHub.
+# Apply the dotfiles to a throwaway home, lint what comes out, and exercise the weekly
+# sync (dotsync) against a local stand-in for GitHub.
+# Ubuntu runs on every push and PR. macOS minutes cost 10x on a private repo, so macOS
+# runs only when started by hand: Actions -> test -> Run workflow (macOS ticked).
 name: test
 
 on:
@@ -7,6 +9,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      macos:
+        description: Also test on macOS (uses 10x minutes)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -16,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(inputs.macos && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
