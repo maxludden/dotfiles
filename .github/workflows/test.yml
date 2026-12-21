@@ -1,13 +1,11 @@
 # Apply the dotfiles to a throwaway home, lint what comes out, and exercise the weekly
 # sync (dotsync) against a local stand-in for GitHub.
-# Ubuntu runs on every push and PR. macOS minutes cost 10x on a private repo, so macOS
-# runs only when started by hand: Actions -> test -> Run workflow (macOS ticked).
+# Runs only when started by hand (Actions -> test -> Run workflow): GitHub won't run Actions
+# on this private repo for free, so the same tests run on your machine before each push
+# instead (.github/hooks/pre-push).
 name: test
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
       macos:

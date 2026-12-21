@@ -133,12 +133,16 @@ see, such as Personal. This replaces the old `op-secrets.zsh` and `~/.config/op/
 
 ### Tests
 
-Every push and pull request runs `.github/workflows/test.yml` on Ubuntu; macOS (10x the Actions
-minutes) runs only when you start it from **Actions → test → Run workflow**. It applies the
-repo to a throwaway home, shellchecks every install script as rendered for that OS, syntax-checks
-each zsh file, starts an interactive zsh, and runs the weekly sync against a local stand-in for
-GitHub. Run the same checks locally with `bash .github/tests/apply.sh` and
-`bash .github/tests/dotsync.sh` (they test committed changes only).
+Before every `git push` from your machine, `.github/hooks/pre-push` runs the tests (about 5
+seconds) and stops the push if one fails. They apply the repo to a throwaway home, shellcheck
+every install script as rendered for this OS, syntax-check each zsh file, start an interactive
+zsh, and run the weekly sync against a local stand-in for GitHub. Skip them once with
+`git push --no-verify`. chezmoi turns the hook on (`core.hooksPath`) the first time it runs its
+scripts; `shellcheck` comes with the package list.
+
+GitHub Actions doesn't run on this private repo for free, so `.github/workflows/test.yml` (the
+same tests on Ubuntu, plus macOS if ticked) only runs when you start it from **Actions → test →
+Run workflow**.
 
 ### Adding a package
 
