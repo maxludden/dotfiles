@@ -19,23 +19,27 @@ lives on here under `dot_config/dot_zsh/`).
 - **Secrets** stay in 1Password and are read on demand with `op`; none are stored in this repo.
 - **Machine differences** (macOS, WSL2, Windows) are handled by templates and `.chezmoiignore`.
 
-> **Status:** migration in progress. Phase 0 (repo layout and chezmoi config) is done; the
-> bootstrap, package installs, weekly sync and gum UI follow in later phases.
+> **Status:** migration in progress. Phases 0–1 (repo layout, chezmoi config, bootstrap) are
+> done. Package installs, the weekly sync and the gum UI for run scripts follow in later phases.
 
 ## Installation
 
 On a new machine:
 
-1. Install [1Password](https://1password.com/downloads) and sign in, then turn on
-   **Settings → Developer → Integrate with 1Password CLI** (and the SSH agent).
-2. Install chezmoi and apply these dotfiles:
+1. Install [1Password](https://1password.com/downloads) and sign in. In **Settings → Developer**,
+   turn on **Integrate with 1Password CLI** and **Use the SSH agent** (your GitHub SSH key lives
+   in 1Password). On WSL, do this in the Windows app and run
+   `winget install AgileBits.1Password.CLI` in Windows.
+2. Run the public [bootstrap](https://github.com/maxludden/bootstrap) script:
 
    ```sh
-   sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply git@github.com:maxludden/dotfiles.git
+   bash -c "$(curl -fsSL https://raw.githubusercontent.com/maxludden/bootstrap/main/bootstrap.sh)"
    ```
 
-   chezmoi asks a few questions once (name, git email, personal or work machine, a couple of
-   setup options) and remembers the answers in `~/.config/chezmoi/chezmoi.toml`.
+   It installs the build tools, Homebrew, gum, chezmoi and the 1Password and GitHub CLIs. It then
+   points git at the 1Password SSH agent and runs `chezmoi init --apply` on this private repo.
+   chezmoi asks a few questions once (name, git email, personal or work machine, a couple of setup
+   options) and remembers the answers in `~/.config/chezmoi/chezmoi.toml`.
 
 ## Usage
 
