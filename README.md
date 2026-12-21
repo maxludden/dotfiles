@@ -19,8 +19,8 @@ lives on here under `dot_config/dot_zsh/`).
 - **Secrets** stay in 1Password and are read on demand with `op`; none are stored in this repo.
 - **Machine differences** (macOS, WSL2, Windows) are handled by templates and `.chezmoiignore`.
 
-> **Status:** migration in progress. Phases 0–4 and 6 (repo layout, chezmoi config, bootstrap,
-> packages, app configs, secrets, weekly sync) are done. Windows and CI follow in later phases.
+> **Status:** migration in progress. Phases 0–4, 6 and 9 (repo layout, chezmoi config, bootstrap,
+> packages, app configs, secrets, weekly sync, CI) are done. Windows support and the cutover follow.
 
 ## Installation
 
@@ -112,6 +112,15 @@ line to `secrets.yaml`, and run `chezmoi apply`. `uv publish` fetches the PyPI t
 way by itself. On macOS, `op` first tries the service-account token kept in the login Keychain
 (no prompt) and falls back to the 1Password app (Touch ID) for vaults the service account can't
 see, such as Personal. This replaces the old `op-secrets.zsh` and `~/.config/op/secrets.env`.
+
+### Tests
+
+Every push and pull request runs `.github/workflows/test.yml` on Ubuntu; macOS (10x the Actions
+minutes) runs only when you start it from **Actions → test → Run workflow**. It applies the
+repo to a throwaway home, shellchecks every install script as rendered for that OS, syntax-checks
+each zsh file, starts an interactive zsh, and runs the weekly sync against a local stand-in for
+GitHub. Run the same checks locally with `bash .github/tests/apply.sh` and
+`bash .github/tests/dotsync.sh` (they test committed changes only).
 
 ### Adding a package
 
