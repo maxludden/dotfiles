@@ -1,0 +1,37 @@
+# ~/.config/git/config - managed by chezmoi (edit with: chezmoi edit ~/.config/git/config).
+# Note: settings in ~/.gitconfig, if it exists, override this file.
+{{- $signingKey := onepasswordRead .signingKeyRef | trim }}
+
+[user]
+	name = {{ .name }}
+	email = {{ .email }}
+	# Public half of the 1Password SSH key; the private key never leaves 1Password.
+	signingkey = {{ $signingKey }}
+
+# Sign every commit and tag with that SSH key. 1Password's op-ssh-sign does the
+# signing and asks for Touch ID / Windows Hello each time.
+[gpg]
+	format = ssh
+[gpg "ssh"]
+{{- if eq .chezmoi.os "darwin" }}
+	program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+{{- else if .isWSL }}
+	program = "/mnt/c/Users/{{ .windowsUser }}/AppData/Local/Microsoft/WindowsApps/op-ssh-sign-wsl.exe"
+{{- else }}
+	program = "/opt/1Password/op-ssh-sign"
+{{- end }}
+	allowedSignersFile = ~/.config/git/allowed_signers
+[commit]
+	gpgsign = true
+[tag]
+	gpgsign = true
+
+{{- if .isWSL }}
+
+# WSL: Windows ssh.exe reaches the Windows 1Password SSH agent.
+[core]
+	sshCommand = ssh.exe
+{{- end }}
+
+[init]
+	defaultBranch = main
