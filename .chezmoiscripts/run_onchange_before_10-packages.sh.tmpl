@@ -1,0 +1,66 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# Install the packages listed in .chezmoidata/packages.yaml.
+# chezmoi re-runs this only when its rendered text changes, which is whenever that list
+# (or the apt-upgrade answer) changes: packages hash {{ include ".chezmoidata/packages.yaml" | sha256sum }}
+set -euo pipefail
+{{ template "ui.sh" . }}
+
+load_brew() {
+  local b
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+    if [ -x "$b" ]; then eval "$("$b" shellenv)"; return 0; fi
+  done
+  return 1
+}
+
+{{ if eq .chezmoi.os "linux" -}}
+ui_header "apt packages" "System packages for Ubuntu{{ if .isWSL }} on WSL2{{ end }}."
+APT="env DEBIAN_FRONTEND=noninteractive apt-get -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold"
+SUDO=""; if [ "$(id -u)" -ne 0 ]; then SUDO=sudo; fi
+if ! command -v apt-get >/dev/null 2>&1; then
+  ui_warn "apt-get not found; install these by hand: {{ .packages.apt | join " " }}"
+elif ! ui_can_sudo; then
+  # The weekly sync runs `chezmoi update --exclude=scripts`, so this only runs when you're at
+  # the keyboard. Failing here means chezmoi retries the whole script on the next apply.
+  ui_warn "apt needs sudo; run chezmoi apply again in a terminal"
+  exit 1
+else
+  ui_run "apt-get update" $SUDO apt-get update -y
+{{- if .aptUpgrade }}
+  ui_run "apt-get upgrade (can take a while)" $SUDO $APT upgrade -y
+{{- else }}
+  ui_skip "apt-get upgrade skipped (you chose this in chezmoi init)"
+{{- end }}
+  missing=()
+  for pkg in {{ .packages.apt | join " " }}; do
+    dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+  done
+  # shellcheck disable=SC2086  # $SUDO and $APT hold several words on purpose
+  if [ "${#missing[@]}" -eq 0 ]; then ui_skip "all {{ len .packages.apt }} apt packages already installed"
+  else ui_run "apt install ${missing[*]}" $SUDO $APT install -y "${missing[@]}"; fi
+fi
+{{- end }}
+
+ui_header "Homebrew packages" "{{ if eq .chezmoi.os "darwin" }}Homebrew{{ else }}Linuxbrew{{ end }}: CLI tools your zsh config uses{{ if eq .chezmoi.os "darwin" }}, the 1Password CLI and the Nerd Font{{ end }}."
+if ! load_brew; then
+  ui_warn "brew not found; run the bootstrap first (github.com/maxludden/bootstrap)"
+  exit 1
+fi
+# brew bundle installs whatever is missing from this list and leaves the rest alone.
+BREWFILE="$(mktemp)"; trap 'rm -f "$BREWFILE"' EXIT
+cat >"$BREWFILE" <<'BREWFILE'
+{{- range .packages.brew.common }}
+brew "{{ . }}"
+{{- end }}
+{{- if eq .chezmoi.os "darwin" }}
+{{-   range .packages.brew.darwin }}
+brew "{{ . }}"
+{{-   end }}
+{{-   range .packages.brew.darwinCasks }}
+cask "{{ . }}"
+{{-   end }}
+{{- end }}
+BREWFILE
+ui_run "brew bundle ({{ len .packages.brew.common }}{{ if eq .chezmoi.os "darwin" }} + {{ add (len .packages.brew.darwin) (len .packages.brew.darwinCasks) }}{{ end }} packages)" brew bundle --file="$BREWFILE"
+{{ end -}}
