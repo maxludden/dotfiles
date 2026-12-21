@@ -1,0 +1,45 @@
+# Apply the dotfiles to a throwaway home on Ubuntu and macOS, lint what comes out,
+# and exercise the weekly sync (dotsync) against a local stand-in for GitHub.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install chezmoi, shellcheck and zsh (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck zsh
+          sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Install chezmoi and shellcheck (macOS)
+        if: runner.os == 'macOS'
+        run: brew install chezmoi shellcheck
+
+      - name: Versions
+        run: chezmoi --version && shellcheck --version | head -2 && zsh --version
+
+      - name: Apply and lint
+        run: bash .github/tests/apply.sh
+
+      - name: dotsync
+        run: bash .github/tests/dotsync.sh
