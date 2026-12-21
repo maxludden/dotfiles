@@ -1,0 +1,18 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# uv (manages Python itself, so no pyenv) and the Python CLI tools in packages.yaml.
+# tools: {{ .packages.uvTools | join " " }}
+set -euo pipefail
+{{ template "ui.sh" . }}
+export PATH="$HOME/.local/bin:$PATH"
+ui_header "Python tooling" "uv, then: {{ .packages.uvTools | join ", " }}."
+install_uv() { curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh; }
+if command -v uv >/dev/null 2>&1; then ui_skip "uv already installed ($(uv --version))"
+else ui_run "Install uv (astral.sh)" install_uv; fi
+installed="$(uv tool list 2>/dev/null || true)"
+# shellcheck disable=SC2043  # one tool today; the list grows in packages.yaml
+for tool in {{ .packages.uvTools | join " " }}; do
+  if printf '%s\n' "$installed" | grep -q "^$tool "; then ui_skip "$tool already installed"
+  else ui_run "uv tool install $tool" uv tool install "$tool"; fi
+done
+{{ end -}}

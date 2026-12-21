@@ -1,0 +1,11 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# Folders setup.sh used to create. Re-runs when this list changes.
+set -euo pipefail
+{{ template "ui.sh" . }}
+ui_header "Folders" "Your ~/dev tree and NVM_DIR."
+for d in "$HOME/dev" "$HOME/dev/py" "$HOME/dev/scripts" "$HOME/dev/html" "$HOME/dev/markdown" "$HOME/.config/.nvm"; do
+  if [ -d "$d" ]; then ui_skip "exists   ${d/#$HOME/\~}"
+  else mkdir -p "$d"; ui_ok "created  ${d/#$HOME/\~}"; fi
+done
+{{ end -}}

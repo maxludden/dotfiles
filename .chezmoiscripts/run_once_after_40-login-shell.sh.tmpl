@@ -1,0 +1,20 @@
+{{- if and (ne .chezmoi.os "windows") .changeShell -}}
+#!/usr/bin/env bash
+# Make zsh the login shell (once per machine; you chose this in chezmoi init).
+set -euo pipefail
+{{ template "ui.sh" . }}
+ui_header "Login shell" "zsh reads ~/.zshenv, then ~/.config/.zsh."
+zsh_path="$(command -v zsh || true)"
+if [ -z "$zsh_path" ]; then ui_warn "zsh not installed yet; run chezmoi apply again after packages install"; exit 1; fi
+if [ "$(basename "${SHELL:-}")" = zsh ]; then ui_skip "already zsh ($SHELL)"; exit 0; fi
+SUDO=""; if [ "$(id -u)" -ne 0 ]; then SUDO=sudo; fi
+if ! grep -qx "$zsh_path" /etc/shells; then
+  ui_run "Add $zsh_path to /etc/shells" sh -c "echo '$zsh_path' | $SUDO tee -a /etc/shells"
+fi
+# chsh may ask for your password, so it runs in the foreground.
+if $SUDO chsh -s "$zsh_path" "$(id -un)"; then ui_ok "login shell set to $zsh_path"
+else ui_warn "chsh failed; run: chsh -s $zsh_path"; exit 1; fi
+{{- if .isWSL }}
+ui_note "If new WSL terminals still open bash, run 'wsl --shutdown' in PowerShell and reopen."
+{{- end }}
+{{ end -}}
