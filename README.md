@@ -19,8 +19,8 @@ lives on here under `dot_config/dot_zsh/`).
 - **Secrets** stay in 1Password and are read on demand with `op`; none are stored in this repo.
 - **Machine differences** (macOS, WSL2, Windows) are handled by templates and `.chezmoiignore`.
 
-> **Status:** migration in progress. Phases 0–2 (repo layout, chezmoi config, bootstrap,
-> packages) are done. The weekly sync, Windows and CI follow in later phases.
+> **Status:** migration in progress. Phases 0–3 and 6 (repo layout, chezmoi config, bootstrap,
+> packages, app configs, weekly sync) are done. Secrets, Windows and CI follow in later phases.
 
 ## Installation
 
@@ -47,7 +47,8 @@ On a new machine:
 | --- | --- |
 | Preview what would change | `chezmoi diff` |
 | Apply the repo to this machine | `chezmoi apply` |
-| Pull from GitHub and apply | `chezmoi update` |
+| Pull from GitHub and apply | `chezmoi update` (or `dotsync`) |
+| Check the weekly sync | `dotsync` (report), `dotsync --check` (problems only) |
 | Edit a managed file | `chezmoi edit ~/.config/.zsh/10-aliases.zsh` |
 | Save a file you changed in place | `chezmoi re-add ~/.config/.zsh/p10k.zsh` |
 | Push your committed changes | `chezmoi git push` |
@@ -68,7 +69,28 @@ dot_config/{atuin,zed,markdownlint,.prettier,.cspell}/   tool configs
 .chezmoidata/packages.yaml   brew, apt and uv tool lists
 .chezmoiscripts/       install scripts chezmoi runs (packages, folders, uv tools, login shell)
 .chezmoitemplates/ui.sh      shared gum/ANSI output for those scripts
+dot_local/bin/dotsync  -> ~/.local/bin/dotsync  (the weekly sync)
+private_Library/LaunchAgents/, dot_config/systemd/user/   its macOS / Linux schedules
 ```
+
+### Weekly sync
+
+Every Monday at 10:00, `dotsync --scheduled` pulls this repo and applies it: launchd runs it
+on macOS, and a systemd user timer on Linux and WSL. If the machine was off or asleep, it runs at
+the next start. Where WSL has no systemd, your shell catches up instead: it syncs in the background
+when the last sync is more than 8 days old.
+
+It is careful by design:
+
+- It only fast-forwards. Uncommitted changes or unpushed commits in the source repo stop the pull.
+- A managed file you edited in place is never overwritten. Keep yours with `chezmoi re-add`, or
+  take the repo's with `chezmoi apply <file>`.
+- Install scripts (packages, sudo) never run unattended. When the package list changes, run
+  `chezmoi apply` yourself.
+- It reaches GitHub over HTTPS with `gh`'s token, so 1Password never prompts while you're away.
+
+At most once a week, the first prompt of a shell tells you about anything stuck for more than
+7 days (on macOS you also get a notification). Run `dotsync` for the full report.
 
 ### Adding a package
 
