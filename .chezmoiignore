@@ -10,6 +10,8 @@ docs/
 {{- if ne .chezmoi.os "darwin" }}
 # macOS only
 .config/.zsh/.iterm2_shell_integration.zsh
+.config/.zsh/.iterm2
+.config/.zsh/.iterm2/**
 {{- end }}
 
 {{- if eq .chezmoi.os "windows" }}
