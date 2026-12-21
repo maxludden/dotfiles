@@ -16,7 +16,13 @@ if (( $+commands[op] )); then
       local token
       if [[ -z $OP_SERVICE_ACCOUNT_TOKEN ]] && token="$(_op_token)" && [[ -n $token ]]; then
         # Set for this one command only. `command op` runs the real op, not this function.
-        OP_SERVICE_ACCOUNT_TOKEN=$token command op "$@"
+        if [[ $1 == read ]]; then
+          # Service accounts can't see Personal/Private vaults: if the token can't read
+          # it, ask the 1Password app instead (Touch ID).
+          OP_SERVICE_ACCOUNT_TOKEN=$token command op "$@" 2>/dev/null || command op "$@"
+        else
+          OP_SERVICE_ACCOUNT_TOKEN=$token command op "$@"
+        fi
       else
         command op "$@"
       fi
