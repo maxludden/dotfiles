@@ -1,0 +1,10 @@
+# Weekly dotfiles sync (managed by chezmoi). Started by dotsync.timer.
+[Unit]
+Description=Sync dotfiles from GitHub (dotsync)
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dotsync --scheduled
+Environment=PATH=%h/.local/bin:/home/linuxbrew/.linuxbrew/bin:/usr/local/bin:/usr/bin:/bin
+Nice=10

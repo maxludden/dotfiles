@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+# dotsync - keep this machine's dotfiles in step with GitHub (replaces zsync).
+#
+#   dotsync               pull + apply now, then print a status report
+#   dotsync --scheduled   the same, quietly (launchd / systemd / the zsh catch-up run it weekly)
+#   dotsync --check       print only problems older than DOTSYNC_MAX_AGE_DAYS (exit 1 if any)
+#   dotsync -h            help
+#
+# Safety rules:
+#   - Pulls are fast-forward only; local commits or uncommitted edits in the source repo
+#     stop the pull (nothing is ever merged or overwritten for you).
+#   - A managed file you edited in place is never overwritten; run `chezmoi re-add` (keep
+#     yours) or `chezmoi apply <file>` (take the repo's) yourself. Everything else applies.
+#   - Run scripts (package installs, sudo) never run here: when the package list changes you
+#     get a reminder to run `chezmoi apply` at the keyboard.
+#   - GitHub is reached over HTTPS with gh's stored token, so no 1Password prompt appears
+#     while you're away.
+#
+# State lives in ${XDG_STATE_HOME:-~/.local/state}/dotsync/.
+set -uo pipefail
+
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/dotsync"
+MAX_DAYS="${DOTSYNC_MAX_AGE_DAYS:-7}"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
+
+mode=run
+case "${1:-}" in
+  --scheduled) mode=scheduled ;;
+  --check)     mode=check ;;
+  -h|--help)   sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  "") ;;
+  *) echo "dotsync: unknown option $1 (try -h)" >&2; exit 2 ;;
+esac
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  B=$'\033[1m'; D=$'\033[2m'; R=$'\033[0m'; G=$'\033[32m'; Y=$'\033[33m'; RED=$'\033[31m'
+else B=""; D=""; R=""; G=""; Y=""; RED=""; fi
+
+now() { date +%s; }
+mkdir -p "$STATE"
+since_file() {  # since_file <name> <condition 0|1>: remember when a problem was first seen
+  if [ "$2" -eq 1 ]; then [ -s "$STATE/$1" ] || now >"$STATE/$1"; else rm -f "$STATE/$1"; fi
+}
+days_since() { echo $(( ($(now) - $(cat "$STATE/$1")) / 86400 )); }
+
+command -v chezmoi >/dev/null 2>&1 || { echo "dotsync: chezmoi not found" >&2; exit 1; }
+SRC="$(chezmoi source-path 2>/dev/null)" || { echo "dotsync: chezmoi isn't set up (run the bootstrap)" >&2; exit 1; }
+# HTTPS + gh's token for this repo's GitHub traffic, whatever the remote URL says.
+GIT=(git -C "$SRC" -c 'url.https://github.com/.insteadOf=git@github.com:'
+     -c 'credential.https://github.com.helper=' -c 'credential.https://github.com.helper=!gh auth git-credential')
+
+# ---------------------------------------------------------------------------
+sync() {
+  local result="up to date" changed
+  now >"$STATE/last-attempt"
+
+  # 1. Pull (fast-forward only).
+  if [ -n "$("${GIT[@]}" status --porcelain 2>/dev/null)" ]; then
+    result="not pulled: uncommitted changes in the source repo"
+  elif ! GIT_TERMINAL_PROMPT=0 "${GIT[@]}" fetch --quiet origin 2>"$STATE/last-error"; then
+    since_file failing-since 1
+    echo "fetch failed (offline, or gh not signed in?)" >"$STATE/last-result"
+    return 1
+  elif ! "${GIT[@]}" merge-base --is-ancestor HEAD '@{u}' 2>/dev/null; then
+    result="not pulled: local commits not pushed (chezmoi git push)"
+  else
+    local behind; behind="$("${GIT[@]}" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)"
+    if [ "$behind" -gt 0 ]; then
+      if "${GIT[@]}" merge --ff-only --quiet '@{u}' >/dev/null 2>&1; then result="pulled $behind commit(s)"
+      else result="fast-forward failed"; fi
+    fi
+  fi
+  since_file failing-since 0
+
+  # 2. Apply configs. A managed file you edited in place or deleted (status column 1 = M or D) is left
+  #    alone; everything else is applied.
+  local status changed todo
+  status="$(chezmoi status --exclude=scripts 2>/dev/null)"
+  changed="$(awk 'substr($0,1,1)~/[MD]/{print $2}' <<<"$status")"
+  todo="$(awk 'substr($0,1,1)!~/[MD]/ && substr($0,2,1)!=" "{print $2}' <<<"$status")"
+  if [ -n "$changed" ]; then
+    printf '%s\n' "$changed" >"$STATE/local-edits"
+    result="$result; left alone (edited here): $(echo "$changed" | tr '\n' ' ')"
+  else
+    rm -f "$STATE/local-edits"
+  fi
+  if [ -n "$todo" ]; then
+    local -a targets=()
+    while IFS= read -r t; do targets+=("$HOME/$t"); done <<<"$todo"
+    if ! chezmoi apply --exclude=scripts --no-tty -- "${targets[@]}" >/dev/null 2>"$STATE/last-error"; then
+      since_file failing-since 1
+      echo "chezmoi apply failed: $(head -n 1 "$STATE/last-error")" >"$STATE/last-result"
+      return 1
+    fi
+    result="$result; applied ${#targets[@]} file(s)"
+  fi
+  now >"$STATE/last-success"
+  echo "$result" >"$STATE/last-result"
+}
+
+# Problems older than MAX_DAYS, one per line. No network.
+issues() {
+  local max=$(( MAX_DAYS * 86400 )) t n pending
+  if [ -s "$STATE/failing-since" ] && [ $(( $(now) - $(cat "$STATE/failing-since") )) -gt "$max" ]; then
+    echo "sync failing for $(days_since failing-since) days: $(cat "$STATE/last-result" 2>/dev/null)"
+  fi
+  if [ -s "$STATE/last-success" ] && [ $(( $(now) - $(cat "$STATE/last-success") )) -gt $(( max * 2 )) ]; then
+    echo "last successful sync was $(days_since last-success) days ago"
+  fi
+  # Commits made here that never reached GitHub.
+  t="$("${GIT[@]}" log --format=%ct '@{u}..HEAD' 2>/dev/null | tail -n 1)"
+  n="$("${GIT[@]}" rev-list --count '@{u}..HEAD' 2>/dev/null || echo 0)"
+  if [ -n "$t" ] && [ $(( $(now) - t )) -gt "$max" ]; then
+    echo "$n local commit(s) not pushed, the oldest from $(( ($(now) - t) / 86400 )) days ago (chezmoi git push)"
+  fi
+  # Edits with no date of their own: remember when first seen.
+  since_file dirty-since "$([ -n "$("${GIT[@]}" status --porcelain 2>/dev/null)" ] && echo 1 || echo 0)"
+  if [ -s "$STATE/dirty-since" ] && [ $(( $(now) - $(cat "$STATE/dirty-since") )) -gt "$max" ]; then
+    echo "uncommitted changes in the source repo for $(days_since dirty-since) days"
+  fi
+  since_file edits-since "$([ -s "$STATE/local-edits" ] && echo 1 || echo 0)"
+  if [ -s "$STATE/edits-since" ] && [ $(( $(now) - $(cat "$STATE/edits-since") )) -gt "$max" ]; then
+    echo "files edited here, not saved to the repo for $(days_since edits-since) days: $(tr '\n' ' ' <"$STATE/local-edits")(chezmoi re-add)"
+  fi
+  # Package installs etc. waiting for you (never run unattended).
+  pending="$(chezmoi status --include=scripts 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "${pending:-0}" -gt 0 ]; then echo "$pending setup script(s) waiting, e.g. new packages (run: chezmoi apply)"; fi
+}
+
+notify_mac() {
+  [ "$(uname -s)" = Darwin ] && command -v osascript >/dev/null 2>&1 || return 0
+  osascript -e "display notification \"${1//\"/}\" with title \"dotfiles out of step\"" >/dev/null 2>&1 || true
+}
+
+# ---------------------------------------------------------------------------
+case "$mode" in
+  scheduled)
+    sync || true
+    first="$(issues | head -n 1)"
+    if [ -n "$first" ]; then notify_mac "$first"; fi
+    ;;
+  check)
+    out="$(issues)"; [ -z "$out" ] && exit 0
+    printf '%s\n' "$out"; exit 1
+    ;;
+  run)
+    printf '%sdotsync%s  pulling and applying %s…%s ' "$B" "$R" "$D" "$R"
+    if sync; then printf '%sdone%s\n' "$G" "$R"; else printf '%sfailed%s\n' "$RED" "$R"; fi
+    printf '  %-9s %s\n' "source" "${SRC/#$HOME/\~} ($("${GIT[@]}" branch --show-current 2>/dev/null))"
+    printf '  %-9s %s\n' "result" "$(cat "$STATE/last-result" 2>/dev/null)"
+    printf '  %-9s %s behind, %s ahead of GitHub\n' "vs remote" \
+      "$("${GIT[@]}" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo ?)" "$("${GIT[@]}" rev-list --count '@{u}..HEAD' 2>/dev/null || echo ?)"
+    chezmoi status 2>/dev/null | sed 's/^/  /'
+    out="$(issues)"
+    if [ -n "$out" ]; then
+      printf '%sNeeds you:%s\n' "$Y" "$R"; printf '%s\n' "$out" | sed 's/^/  - /'; exit 1
+    fi
+    printf '%sin step%s (nothing older than %s days)\n' "$G" "$R" "$MAX_DAYS"
+    ;;
+esac
