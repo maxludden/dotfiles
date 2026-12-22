@@ -11,7 +11,9 @@ if [[ -s $_zdot_nvm_sh ]]; then
   # Resolve the `default` alias (e.g. "22" or "v22.22.3") to the highest
   # installed matching version. The dot in "v22.*" stops it matching v220.
   # $(<file) reads the file without starting a process. ${_def#v} drops a leading v.
-  _def="$(<"$NVM_DIR/alias/default" 2>/dev/null)"
+  # No alias file yet means no Node is installed (a new machine): stay quiet and lazy.
+  _def=
+  [[ -r $NVM_DIR/alias/default ]] && _def="$(<"$NVM_DIR/alias/default")"
   _def=${_def#v}
   _bin=
   if [[ -n $_def ]]; then
@@ -21,8 +23,8 @@ if [[ -s $_zdot_nvm_sh ]]; then
     (( $#_match )) && _bin="$_match[1]/bin"
   fi
 
-  if [[ -n $_bin && -d $_bin ]]; then
-    path=("$_bin" $path)
+  if [[ -z $_def || ( -n $_bin && -d $_bin ) ]]; then
+    if [[ -n $_bin ]]; then path=("$_bin" $path); fi
     # Stub: on first use it deletes itself, loads the real nvm, and reruns your command.
     nvm() {
       unfunction nvm

@@ -38,4 +38,22 @@ if zsh -i -c 'exit 0' </dev/null >/dev/null 2>"$err" && ! grep -q 'zdot:' "$err"
 else
   bad "interactive zsh starts cleanly"; sed 's/^/    /' "$err"
 fi
+
+echo "nvm (32-node.zsh)"
+# A stand-in Homebrew nvm: sourcing it defines nvm and records that the slow path ran.
+fakebrew="$(mktemp -d)"; mkdir -p "$fakebrew/opt/nvm"
+printf 'nvm() { :; }\ntouch "$NVM_DIR/.sourced"\n' >"$fakebrew/opt/nvm/nvm.sh"
+nvmdir="$HOME/.config/.nvm"; rm -rf "$nvmdir"; mkdir -p "$nvmdir"
+zsh_node() { HOMEBREW_PREFIX="$fakebrew" zsh -c 'source ~/.config/.zsh/32-node.zsh; print -r -- "$path[1]"' 2>"$err"; }
+
+first="$(zsh_node)"
+if [ ! -s "$err" ]; then ok "no Node installed: starts silently"; else bad "no Node installed: starts silently"; sed 's/^/    /' "$err"; fi
+check "no Node installed: nvm stays lazy" test ! -e "$nvmdir/.sourced"
+
+mkdir -p "$nvmdir/alias" "$nvmdir/versions/node/v22.9.0/bin" "$nvmdir/versions/node/v22.10.1/bin"
+echo 22 >"$nvmdir/alias/default"; rm -f "$nvmdir/.sourced"
+first="$(zsh_node)"
+check "default 22 puts v22.10.1 on PATH" test "$first" = "$nvmdir/versions/node/v22.10.1/bin"
+check "default 22: nvm stays lazy" test ! -e "$nvmdir/.sourced"
+rm -rf "$fakebrew"
 finish
