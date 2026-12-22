@@ -24,39 +24,43 @@ lives on here under `dot_config/dot_zsh/`).
 
 ## Installation
 
-On a new machine:
+On a new machine, in Terminal (macOS) or **inside your WSL Ubuntu terminal** (Windows, not
+PowerShell), run the public [bootstrap](https://github.com/maxludden/bootstrap) script:
 
-Where each step runs:
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/maxludden/bootstrap/main/bootstrap.sh)"
+```
 
-- **macOS:** everything runs in Terminal.
-- **Windows 11 + WSL2:** step 1 runs in Windows (the 1Password app and an administrator
-  PowerShell). Step 2 runs **inside your WSL Ubuntu terminal**, not PowerShell.
+It installs the build tools, Homebrew, gum, chezmoi and the GitHub CLI, then runs
+`chezmoi init --apply https://github.com/maxludden/dotfiles.git`. The repo is public, so the clone
+needs no keys, token or 1Password. chezmoi asks a few questions once (name, git email, personal or
+work machine, a couple of setup options) and remembers the answers in
+`~/.config/chezmoi/chezmoi.toml`.
+
+If chezmoi is already installed, this does the same without the bootstrap:
+
+```sh
+chezmoi init --apply https://github.com/maxludden/dotfiles.git
+```
+
+### After setup: 1Password (secrets, pushing and commit signing)
+
+The bootstrap then checks 1Password, but nothing above depends on it. You need it for `secrets`,
+for signed commits, and to push changes back to this repo.
 
 1. Install [1Password](https://1password.com/downloads) and sign in. In **Settings → Developer**,
-   turn on **Integrate with 1Password CLI** and **Use the SSH agent** (your GitHub SSH key lives
-   in 1Password).
-   - **Windows (for WSL):** in an **administrator PowerShell**, install the CLI and stop Windows'
-     own SSH agent, which blocks 1Password's:
+   turn on **Integrate with 1Password CLI** and **Use the SSH agent**.
+2. **Windows (for WSL):** in an **administrator PowerShell**, install the CLI and stop Windows'
+   own SSH agent, which blocks 1Password's:
 
-     ```powershell
-     winget install AgileBits.1Password.CLI
-     Stop-Service ssh-agent; Set-Service ssh-agent -StartupType Disabled
-     ```
-
-     Then turn **Use the SSH agent** off and on in 1Password once.
-   - Your GitHub SSH key must be on GitHub as an **Authentication** key
-     ([github.com/settings/keys](https://github.com/settings/keys)), not only a Signing key.
-2. In Terminal (macOS) or your WSL Ubuntu terminal (Windows), run the public
-   [bootstrap](https://github.com/maxludden/bootstrap) script:
-
-   ```sh
-   bash -c "$(curl -fsSL https://raw.githubusercontent.com/maxludden/bootstrap/main/bootstrap.sh)"
+   ```powershell
+   winget install AgileBits.1Password.CLI
+   Stop-Service ssh-agent; Set-Service ssh-agent -StartupType Disabled
    ```
 
-   It installs the build tools, Homebrew, gum, chezmoi and the 1Password and GitHub CLIs. It then
-   points git at the 1Password SSH agent and runs `chezmoi init --apply` on this private repo.
-   chezmoi asks a few questions once (name, git email, personal or work machine, a couple of setup
-   options) and remembers the answers in `~/.config/chezmoi/chezmoi.toml`.
+   Then turn **Use the SSH agent** off and on in 1Password once.
+3. Sign gh in (`gh auth login`), which is how `git push` and `dotsync` authenticate over HTTPS.
+4. Re-run the bootstrap any time to check all of this; finished work is skipped.
 
 ### Moving an existing machine over
 
@@ -67,7 +71,7 @@ On a machine that already runs the old `setup.sh` / zsh-config setup, look befor
 2. Check for a `~/.gitconfig`: its settings override `~/.config/git/config` (signing, editor,
    name). Run `git config --global --list --show-origin`, move anything you want to keep into
    this repo's `dot_config/git/config.tmpl`, then rename `~/.gitconfig`.
-3. `chezmoi init git@github.com:maxludden/dotfiles.git` and answer the questions.
+3. `chezmoi init https://github.com/maxludden/dotfiles.git` and answer the questions.
 4. `chezmoi diff`. On maxbook (checked 2026-12-21) expect only: new `34-secrets.zsh`,
    `95-dotsync.zsh`, `~/.config/git/config` and `allowed_signers`, `~/.local/bin/dotsync` and the
    launchd job; a changed `35-1password.zsh`; and `95-zsync.zsh` removed (listed in
@@ -157,9 +161,16 @@ zsh, and run the weekly sync against a local stand-in for GitHub. Skip them once
 `git push --no-verify`. chezmoi turns the hook on (`core.hooksPath`) the first time it runs its
 scripts; `shellcheck` comes with the package list.
 
-GitHub Actions doesn't run on this private repo for free, so `.github/workflows/test.yml` (the
-same tests on Ubuntu, plus macOS if ticked) only runs when you start it from **Actions → test →
-Run workflow**.
+`.github/workflows/test.yml` runs the same tests on Ubuntu (plus macOS if ticked) when you start it
+from **Actions → test → Run workflow**.
+
+### Secret scanning
+
+The same pre-push hook runs [gitleaks](https://github.com/gitleaks/gitleaks) on the commits being
+pushed and stops the push if one holds anything that looks like a key or token. This repo is
+public, so a real secret must never land in it: keep values in 1Password and commit only
+`op://` references (`.chezmoidata/secrets.yaml`). If gitleaks flags a false positive, add its
+fingerprint to `.gitleaksignore`.
 
 ### Adding a package
 

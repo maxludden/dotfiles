@@ -10,6 +10,7 @@ packages:
       - eza             # ls replacement (aliases)
       - fzf             # fuzzy finder (45-fzf.zsh)
       - gh              # GitHub CLI
+      - gitleaks        # secret scan before each push (pre-push hook)
       - gum             # the colored UI in these scripts
       - nvm             # Node versions (32-node.zsh)
       - powerlevel10k   # prompt theme (40-p10k.zsh)
