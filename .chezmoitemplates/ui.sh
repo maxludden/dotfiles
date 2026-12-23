@@ -39,7 +39,14 @@ ui_run() {
   shift
   printf '\n### %s\n' "$label" >>"$UI_LOG"
   if ui_gum; then
-    gum spin --spinner dot --title " $label" -- "$@" >>"$UI_LOG" 2>&1 </dev/null || rc=$?
+    # gum runs a program, not a shell function: hand functions to a child bash (export -f).
+    if [ "$(type -t "$1")" = function ]; then
+      # shellcheck disable=SC2163  # exports the function named in $1
+      export -f "$1"
+      gum spin --spinner dot --title " $label" -- bash -c '"$@"' _ "$@" >>"$UI_LOG" 2>&1 </dev/null || rc=$?
+    else
+      gum spin --spinner dot --title " $label" -- "$@" >>"$UI_LOG" 2>&1 </dev/null || rc=$?
+    fi
   else
     if [ "$UI_TTY" -eq 1 ]; then printf '  %s…%s %s' "$UI_C" "$UI_R" "$label"; else printf '  … %s\n' "$label"; fi
     "$@" >>"$UI_LOG" 2>&1 </dev/null || rc=$?

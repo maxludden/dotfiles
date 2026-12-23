@@ -1,0 +1,35 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/usr/bin/env bash
+# Node: install the current LTS with nvm and make it the default, on a machine
+# that has no default Node yet. A machine that already has one keeps it.
+# The default is saved as a major version (e.g. "24") so 32-node.zsh can put it
+# on PATH at startup without loading nvm.
+set -euo pipefail
+{{ template "ui.sh" . }}
+ui_header "Node" "The LTS release via nvm, as the default, if no default is set yet."
+
+export NVM_DIR="$HOME/.config/.nvm"
+nvm_sh=""
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+  if [ -x "$b" ]; then nvm_sh="$("$b" --prefix)/opt/nvm/nvm.sh"; break; fi
+done
+
+if [ -s "$NVM_DIR/alias/default" ]; then
+  ui_skip "default Node already set ($(cat "$NVM_DIR/alias/default"))"
+elif [ -z "$nvm_sh" ] || [ ! -s "$nvm_sh" ]; then
+  ui_warn "nvm not installed yet; Node is skipped (re-run: chezmoi apply)"
+else
+  mkdir -p "$NVM_DIR"
+  # nvm is a shell function, so it runs inside its own bash.
+  export NVM_SH="$nvm_sh"
+  install_lts() {
+    bash -c '
+      set -e
+      . "$NVM_SH"
+      nvm install --lts --no-progress
+      major="$(nvm version lts/* | sed "s/^v//; s/\..*//")"
+      nvm alias default "$major"'
+  }
+  ui_run "nvm install --lts, then set it as the default" install_lts
+fi
+{{ end -}}
